@@ -1,0 +1,14 @@
+# SQL Server database files
+*.mdf
+*.ldf
+
+# Config files (secrets)
+appsettings.json
+web.config
+
+# Build folders
+bin/
+obj/
+
+# Visual Studio files
+.vs/

@@ -1,0 +1,232 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-sm-6">
+            <h2>Employee Form</h2>
+
+            <input type="hidden" id="id" />
+            <img id="imgPreview" alt="Image Not Available" hidden width="120" height="120" class="mb-2" />
+            <br>
+            <label>Name:</label>
+            <input type="text" id="name" class="form-control mb-3"/>
+
+            <label>Gender:</label>
+            <input type="radio" name="gender" value="Male" /> Male
+            <input type="radio" name="gender" value="Female" /> Female
+            <br>
+            <br>
+            <label>Mobile Number:</label>
+            <input type="text" id="mobile" class="form-control mb-3" />
+            
+            <label>Skills:</label>
+            <br>
+            <input type="checkbox" class="skill" value="C#" /> C#
+            <br>
+            <input type="checkbox" class="skill" value="SQL" /> SQL
+            <br>
+            <input type="checkbox" class="skill" value="JavaScript" /> JavaScript
+            <br><br>
+            <label>Photo:</label>
+            <input type="file" id="photo" class="form-control"  />
+            
+            
+            <button onclick="saveUpdate()" id="btn" class="mt-3 btn btn-success">Save</button>
+            <button onclick="clearForm()" class="mt-3 btn btn-dark">Clear</button>
+
+            <hr />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-12">
+            <table class="table table-bordered  table-striped" width="100%">
+                <thead class="table-dark">
+                    <tr >
+                        <th>Name</th>
+                        <th>Gender</th>
+                        <th>Mobile</th>
+                        <th>Skills</th>
+                        <th>Photo</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tblData">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+   
+
+   
+@section Scripts{
+
+   <script>
+        $(document).ready(function(){
+             loadData();
+         });
+
+         function loadData()
+         {
+             $.ajax({
+                 url:'/Home/getEmployeeData',
+                 type:'GET',
+                 dataType:'JSON',
+                 success:function(res){
+                     console.log(res);
+                     var tdata="";
+                     $(res).each(function(i,data){
+                         tdata+=`
+                            <tr>
+                                <td id='td_name_${data.id}'>`+data.name+`</td>
+                                <td id='td_gender_${data.id}'>`+data.gender+`</td>
+                                <td id='td_mobile_${data.id}'>`+data.mobile+`</td>
+                                <td id='td_skills_${data.id}'>`+data.skills+`</td>
+                                <td>
+                                    <img id='td_photo_${data.id}' src='/Uploads/`+data.photoPath+`' width='100px' height='100px'>
+                                </td>
+                                <td>
+                                    <input type='button' value='Edit' onclick=EditData(${data.id}) class='btn btn-primary'>
+                                    <input type='button' value='Delete' onclick=DeleteData(${data.id}) class='btn btn-danger'>
+                                </td>
+                            </tr>
+                         `
+                     });
+                     $("#tblData").html(tdata);
+                 },
+                 error:function(){
+                     alert("Error Occur");
+                 }
+             });
+         }
+
+         function EditData(id)
+         {
+             $("#btn").text("Update");
+             $("#id").val(id);
+             $("#imgPreview").attr("src",$("#td_photo_"+id).attr("src"));
+             $("#imgPreview").prop("hidden",false);
+             $("#name").val($("#td_name_"+id).text());
+             $("#mobile").val($("#td_mobile_"+id).text());
+             $("input[name='gender'][value='"+$("#td_gender_"+id).text()+"']").prop("checked",true)
+
+             var skillArr=$("#td_skills_"+id).text().split(",");
+             skillArr.forEach(function(res){
+                 //alert(res)
+                 $(".skill[value='"+res+"']").prop("checked",true);
+             });
+         }
+
+
+         function saveUpdate() {
+
+             var name = $("#name").val();
+             var id = $("#id").val();
+             var mobile = $("#mobile").val();
+             var gender = $("input[name='gender']:checked").val();
+
+             var skillsArr = [];
+             $(".skill:checked").each(function () {
+                 skillsArr.push($(this).val());
+             });
+             var skills = skillsArr.join(",");
+
+             var photo = $("#photo")[0].files[0];
+
+             var formData = new FormData();
+                 formData.append("Id", id);
+                 formData.append("Name", name);
+                 formData.append("Mobile", mobile);
+                 formData.append("Gender", gender);
+                 formData.append("Skills", skills);
+                 formData.append("Photo", photo);
+
+             if($("#btn").text()=="Save")
+             {
+                 
+                 $.ajax({
+                     url: '/Home/SaveEmployee',
+                     type: 'POST',
+                     data: formData,
+                     processData: false,
+                     contentType: false,
+                     success: function (res) {
+                         if (res == 1) {
+                             alert("Employee Saved Successfully");
+                             clearForm();
+                             loadData();
+                         }
+                         else {
+                             alert("Error occurred");
+                         }
+                     }
+                 });
+             }
+             
+             if($("#btn").text()=="Update")
+             {
+                 
+                 $.ajax({
+                     url: '/Home/UpdateEmployee',
+                     type: 'POST',
+                     data: formData,
+                     processData: false,
+                     contentType: false,
+                     success: function (res) {
+                         if (res == 1) {
+                             alert("Employee Updated Successfully");
+                             clearForm();
+                             loadData();
+                         }
+                         else {
+                             alert("Error occurred in Update");
+                         }
+                     }
+                 });
+
+             }
+             
+         }
+
+
+        function clearForm()
+        {
+            $("#name").val("");
+            $("#mobile").val("");
+            $("input[name=gender]").prop("checked",false);
+            $(".skill").prop("checked",false);
+            $("#imgPreview").attr("hidden",true);
+            $("#btn").text("Save");
+            $("#photo").val("");
+        }
+
+        function DeleteData(id)
+        {
+            var c=confirm("Are You Sure You Want To Delete Data ??");
+            if(c)
+            {
+                $.ajax({
+                    url:'/Home/DeleteEmployeeData',
+                    type:'POST',
+                    data:{'id':id},
+                    success:function(res)
+                    {
+                        alert(res);
+                        loadData();
+                        clearForm();
+                    },
+                    error:function(){
+                        alert("Error Occcur In DeleteData Function !!");
+                    }
+                });
+            }
+        }
+   </script>
+
+}
+
